@@ -33,3 +33,36 @@ func TestTrackerRecordsIndependentHistory(t *testing.T) {
 		t.Fatalf("expected attempt number validation, got %v", err)
 	}
 }
+
+func TestTrackerKeepsDeliveredStateTerminal(t *testing.T) {
+	tracker := NewTracker(nil)
+	message := Message{ID: "m-terminal", Recipient: "receipt@example.com", Provider: "smtp"}
+	if err := tracker.Register(message); err != nil {
+		t.Fatal(err)
+	}
+	if err := tracker.Record(context.Background(), Attempt{
+		MessageID: message.ID,
+		Number:    1,
+		Status:    StatusDelivered,
+		Code:      250,
+		At:        time.Unix(1, 0),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tracker.Record(context.Background(), Attempt{
+		MessageID: message.ID,
+		Number:    2,
+		Status:    StatusDeferred,
+		Code:      451,
+		At:        time.Unix(2, 0),
+	}); !errors.Is(err, ErrInvalidTransition) {
+		t.Fatalf("expected delivered state to reject deferred update, got %v", err)
+	}
+	delivery, err := tracker.Get(context.Background(), message.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if delivery.Status != StatusDelivered || len(delivery.History) != 1 {
+		t.Fatalf("terminal delivery changed after rejected update: %+v", delivery)
+	}
+}

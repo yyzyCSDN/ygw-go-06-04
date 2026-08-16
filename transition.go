@@ -5,7 +5,7 @@ func AllowedTransition(from, to Status) bool {
 		return false
 	}
 	switch from {
-	case StatusPending, StatusDelivered:
+	case StatusPending:
 		return to == StatusDelivered || to == StatusDeferred || to == StatusBounced || to == StatusFailed
 	case StatusDeferred:
 		return to == StatusDelivered || to == StatusDeferred || to == StatusBounced || to == StatusFailed
