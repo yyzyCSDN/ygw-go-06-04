@@ -21,7 +21,7 @@ func (q *RetryQueue) Schedule(job RetryJob) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	q.jobs = append(q.jobs, job)
-	sort.SliceStable(q.jobs, func(i, j int) bool { return q.jobs[i].DueAt.After(q.jobs[j].DueAt) })
+	sort.SliceStable(q.jobs, func(i, j int) bool { return q.jobs[i].DueAt.Before(q.jobs[j].DueAt) })
 }
 
 func (q *RetryQueue) Due(now time.Time) []RetryJob {
