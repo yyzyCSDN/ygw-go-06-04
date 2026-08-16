@@ -54,13 +54,16 @@ func (t *Tracker) Record(ctx context.Context, attempt Attempt) error {
 	}
 	delivery.Status = attempt.Status
 	delivery.History = append(delivery.History, attempt)
+	// Commit the updated state before notifying observers. The notification may
+	// re-query this delivery (e.g. to build a downstream event with the full
+	// attempt history), so the persisted state must already reflect this attempt
+	// when the callback runs. Notifying first leaves a window where Get returns
+	// the pre-update (pending, empty-history) state until the callback returns.
+	t.deliveries[attempt.MessageID] = delivery
 	t.mu.Unlock()
 	if t.observer != nil {
 		t.observer.Changed(ctx, delivery.Clone())
 	}
-	t.mu.Lock()
-	t.deliveries[attempt.MessageID] = delivery
-	t.mu.Unlock()
 	return nil
 }
 
