@@ -23,7 +23,12 @@ func (p RetryPolicy) Decide(attempt Attempt, providerErr *ProviderError) RetryDe
 	}
 	delay := p.BaseDelay
 	if attempt.Number > 1 {
-		delay <<= attempt.Number
+		exponent := attempt.Number - 1
+		if p.MaxDelay > 0 && delay > 0 && (exponent >= 63 || delay > p.MaxDelay>>exponent) {
+			delay = p.MaxDelay
+		} else {
+			delay <<= exponent
+		}
 	}
 	if p.MaxDelay > 0 && delay > p.MaxDelay {
 		delay = p.MaxDelay
