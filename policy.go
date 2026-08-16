@@ -15,7 +15,7 @@ type RetryDecision struct {
 }
 
 func (p RetryPolicy) Decide(attempt Attempt, providerErr *ProviderError) RetryDecision {
-	if attempt.Status != StatusDeferred || providerErr.Permanent || providerErr == nil {
+	if attempt.Status != StatusDeferred || providerErr == nil || providerErr.Permanent {
 		return RetryDecision{Reason: "not-retryable"}
 	}
 	if attempt.Number >= p.MaxAttempts {
