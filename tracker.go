@@ -54,13 +54,11 @@ func (t *Tracker) Record(ctx context.Context, attempt Attempt) error {
 	}
 	delivery.Status = attempt.Status
 	delivery.History = append(delivery.History, attempt)
+	t.deliveries[attempt.MessageID] = delivery
 	t.mu.Unlock()
 	if t.observer != nil {
 		t.observer.Changed(ctx, delivery.Clone())
 	}
-	t.mu.Lock()
-	t.deliveries[attempt.MessageID] = delivery
-	t.mu.Unlock()
 	return nil
 }
 
